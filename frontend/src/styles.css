@@ -2385,7 +2385,6 @@ h3 {
 }
 
 /* ===== FORMULARIO AGREGAR PRODUCTO ===== */
-
 .product-form {
   display: flex;
   flex-direction: column;
@@ -2490,7 +2489,6 @@ h3 {
 }
 
 /* Tarjeta del formulario */
-
 .workspace-grid > .module-card:has(.product-form) {
   grid-column: span 1;
   align-self: start;
@@ -2529,3 +2527,48 @@ h3 {
     padding: 19px;
   }
 }
+.admin-product-image {
+  width: 65px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+/* ===== ADAPTACIÓN PARA PANTALLAS COMPARTIDAS ===== */
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .page-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .sidebar {
+    position: static;
+    min-height: auto;
+  }
+
+  .sidebar .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sidebar .nav-tab:last-child {
+    grid-column: auto;
+  }
+
+  .catalog-section:has(.cart-section) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalog-section > .cart-section {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+    width: 100%;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+} 

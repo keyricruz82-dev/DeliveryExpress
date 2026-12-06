@@ -1,6 +1,5 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
 from app.adapters.api.routes.health import router as health_router
 from app.adapters.api.routes.pedidos import router as pedidos_router
 from app.adapters.api.routes.catalogo import router as catalogo_router

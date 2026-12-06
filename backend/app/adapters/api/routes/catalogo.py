@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
-
 from app.adapters.api.schemas.catalogo import (
     CategoriaCrear,
     CategoriaRespuesta,

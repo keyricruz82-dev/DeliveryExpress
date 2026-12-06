@@ -64,7 +64,13 @@ export default function App() {
   const [productosAdmin, setProductosAdmin] = useState([])
   const [cargandoProductosAdmin, setCargandoProductosAdmin] = useState(false)
   const [errorProductosAdmin, setErrorProductosAdmin] = useState('')
-  const [carrito, setCarrito] = useState([])
+  const [carrito, setCarrito] = useState(() => {
+  try {
+    const carritoGuardado = localStorage.getItem('delivery-express-carrito')
+    return carritoGuardado ? JSON.parse(carritoGuardado) : []
+  } catch {
+    return []
+  }})
   const [cargando, setCargando] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [actualizandoEstado, setActualizandoEstado] = useState(null)
@@ -76,22 +82,32 @@ export default function App() {
   const [nuevoPrecio, setNuevoPrecio] = useState('')
   const [nuevaCategoria, setNuevaCategoria] = useState('')
   const [nuevaImagen, setNuevaImagen] = useState('')
+  const [productoEditandoId, setProductoEditandoId] = useState(null)
   const [guardandoProducto, setGuardandoProducto] = useState(false)
   const [mensajeProducto, setMensajeProducto] = useState('')
   const [errorProducto, setErrorProducto] = useState('')
   const [clienteId, setClienteId] = useState('1')
   const [direccion, setDireccion] = useState('')
   const [total, setTotal] = useState('')
-
-
-  async function agregarProducto(event) {
+  useEffect(() => {
+  try {
+    localStorage.setItem(
+      'delivery-express-carrito',
+      JSON.stringify(carrito)
+    )
+  } catch (error) {
+    console.error('No fue posible guardar el carrito:', error)
+  }
+  }, [carrito])
+  
+async function agregarProducto(event) {
   event.preventDefault()
 
   const precio = Number(nuevoPrecio)
   const categoriaId = Number(nuevaCategoria)
 
-  if (!nuevoNombre.trim()) {
-    setErrorProducto('El nombre del producto es obligatorio.')
+  if (nuevoNombre.trim().length < 2) {
+    setErrorProducto('El nombre debe tener al menos 2 caracteres.')
     return
   }
 
@@ -109,21 +125,28 @@ export default function App() {
   setErrorProducto('')
   setMensajeProducto('')
 
+  const editando = productoEditandoId !== null
+
   try {
-    const respuesta = await fetch(`${API_URL}/catalogo/productos`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        nombre: nuevoNombre.trim(),
-        descripcion: nuevaDescripcion.trim(),
-        precio,
-        categoria_id: categoriaId,
-        imagen_url: nuevaImagen.trim() || null,
-        disponible: true,
-      }),
-    })
+    const respuesta = await fetch(
+      editando
+        ? `${API_URL}/catalogo/productos/${productoEditandoId}`
+        : `${API_URL}/catalogo/productos`,
+      {
+        method: editando ? 'PATCH' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          nombre: nuevoNombre.trim(),
+          descripcion: nuevaDescripcion.trim(),
+          precio,
+          categoria_id: categoriaId,
+          imagen_url: nuevaImagen.trim() || null,
+          ...(editando ? {} : { disponible: true }),
+        }),
+      }
+    )
 
     const datos = await respuesta.json()
 
@@ -135,25 +158,36 @@ export default function App() {
       )
     }
 
-    const respuestaCatalogo = await fetch(
-      `${API_URL}/catalogo/productos`
-    )
-
-    if (respuestaCatalogo.ok) {
-      setProductos(await respuestaCatalogo.json())
-    }
+    await cargarProductosAdmin()
+    await cargarCatalogo()
 
     setNuevoNombre('')
     setNuevaDescripcion('')
     setNuevoPrecio('')
     setNuevaCategoria('')
     setNuevaImagen('')
-    setMensajeProducto('¡Producto agregado correctamente al catálogo!')
+    setProductoEditandoId(null)
+
+    setMensajeProducto(
+      editando
+        ? '¡Producto actualizado correctamente!'
+        : '¡Producto agregado correctamente al catálogo!'
+    )
   } catch (error) {
     setErrorProducto(error.message || 'Error al guardar el producto.')
   } finally {
     setGuardandoProducto(false)
   }
+}
+function seleccionarProductoEditar(producto) {
+  setProductoEditandoId(producto.id)
+  setNuevoNombre(producto.nombre)
+  setNuevaDescripcion(producto.descripcion || '')
+  setNuevoPrecio(String(producto.precio))
+  setNuevaCategoria(String(producto.categoria_id))
+  setNuevaImagen(producto.imagen_url || '')
+  setMensajeProducto('')
+  setErrorProducto('')
 }
 
   const agregarAlCarrito = (producto) => {
@@ -1065,6 +1099,57 @@ const totalCarrito = carrito.reduce(
                 </button>
               </form>
             </article>
+
+<article className="module-card admin-products-card">
+  <div className="module-icon">
+    <ShoppingBag size={23} />
+  </div>
+
+  <h3>Productos registrados</h3>
+  <p>Consulta y modifica los productos existentes.</p>
+
+  {cargandoProductosAdmin ? (
+    <p>Cargando productos...</p>
+  ) : errorProductosAdmin ? (
+    <p className="error-message">{errorProductosAdmin}</p>
+  ) : productosAdmin.length === 0 ? (
+    <p>No hay productos registrados.</p>
+  ) : (
+    <div className="admin-products-list">
+      {productosAdmin.map((producto) => (
+        <div className="admin-product-item" key={producto.id}>
+          <div className="admin-product-info">
+            {producto.imagen_url && (
+              <img
+                src={producto.imagen_url}
+                alt={producto.nombre}
+                className="admin-product-image"
+              />
+            )}
+
+            <div>
+              <strong>{producto.nombre}</strong>
+              <span>
+                ${Number(producto.precio).toFixed(2)}
+              </span>
+              <small>
+                {producto.disponible ? 'Disponible' : 'No disponible'}
+              </small>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => seleccionarProductoEditar(producto)}
+          >
+            Editar
+          </button>
+        </div>
+      ))}
+    </div>
+  )}
+</article>
 
             <article className="module-card">
               <div className="module-icon">
