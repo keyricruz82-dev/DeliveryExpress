@@ -61,6 +61,9 @@ export default function App() {
   const [pedidos, setPedidos] = useState([])
   const [productos, setProductos] = useState([])
   const [categorias, setCategorias] = useState([])
+  const [productosAdmin, setProductosAdmin] = useState([])
+  const [cargandoProductosAdmin, setCargandoProductosAdmin] = useState(false)
+  const [errorProductosAdmin, setErrorProductosAdmin] = useState('')
   const [carrito, setCarrito] = useState([])
   const [cargando, setCargando] = useState(false)
   const [guardando, setGuardando] = useState(false)
@@ -69,15 +72,13 @@ export default function App() {
   const [error, setError] = useState('')
   const [filtroEstado, setFiltroEstado] = useState('todos')
   const [nuevoNombre, setNuevoNombre] = useState('')
-const [nuevaDescripcion, setNuevaDescripcion] = useState('')
-const [nuevoPrecio, setNuevoPrecio] = useState('')
-const [nuevaCategoria, setNuevaCategoria] = useState('')
-const [nuevaImagen, setNuevaImagen] = useState('')
-const [guardandoProducto, setGuardandoProducto] = useState(false)
-const [mensajeProducto, setMensajeProducto] = useState('')
-const [errorProducto, setErrorProducto] = useState('')
-
-
+  const [nuevaDescripcion, setNuevaDescripcion] = useState('')
+  const [nuevoPrecio, setNuevoPrecio] = useState('')
+  const [nuevaCategoria, setNuevaCategoria] = useState('')
+  const [nuevaImagen, setNuevaImagen] = useState('')
+  const [guardandoProducto, setGuardandoProducto] = useState(false)
+  const [mensajeProducto, setMensajeProducto] = useState('')
+  const [errorProducto, setErrorProducto] = useState('')
   const [clienteId, setClienteId] = useState('1')
   const [direccion, setDireccion] = useState('')
   const [total, setTotal] = useState('')
@@ -305,6 +306,31 @@ const totalCarrito = carrito.reduce(
     }
   }, [])
 
+  const cargarProductosAdmin = useCallback(async () => {
+  setCargandoProductosAdmin(true)
+  setErrorProductosAdmin('')
+
+  try {
+    const respuesta = await fetch(
+      `${API_URL}/catalogo/productos/admin`
+    )
+
+    if (!respuesta.ok) {
+      throw new Error('No fue posible cargar los productos administrativos.')
+    }
+
+    const datos = await respuesta.json()
+
+    setProductosAdmin(datos)
+  } catch (err) {
+    setErrorProductosAdmin(
+      err.message || 'Error al consultar los productos.'
+    )
+  } finally {
+    setCargandoProductosAdmin(false)
+  }
+}, [])
+
   useEffect(() => {
     fetch(`${API_URL}/health`)
       .then((response) => {
@@ -320,6 +346,11 @@ const totalCarrito = carrito.reduce(
     cargarPedidos()
     cargarCatalogo()               
   }, [cargarPedidos, cargarCatalogo])
+  useEffect(() => {
+  if (pestanaActiva === 'administracion') {
+    cargarProductosAdmin()
+  }
+}, [pestanaActiva, cargarProductosAdmin])
   async function crearPedido(event) {
     event.preventDefault()
     setMensaje('') 

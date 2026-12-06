@@ -101,6 +101,26 @@ def listar_productos(
             detail="No fue posible consultar los productos.",
         ) from error
 
+@router.get(
+    "/productos/admin",
+    response_model=list[ProductoRespuesta],
+)
+def listar_todos_productos(
+    sesion: Session = Depends(obtener_sesion),
+):
+    try:
+        return (
+            sesion.query(ProductoModel)
+            .order_by(ProductoModel.nombre.asc())
+            .all()
+        )
+    except SQLAlchemyError as error:
+        print("ERROR AL CONSULTAR PRODUCTOS ADMIN:", repr(error))
+        sesion.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="No fue posible consultar los productos para administración.",
+        ) from error
 
 @router.post(
     "/productos",

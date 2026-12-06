@@ -33,3 +33,4 @@ def obtener_sesion():
         yield sesion
     finally:
         sesion.close()
+        
