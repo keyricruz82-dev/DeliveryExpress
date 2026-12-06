@@ -622,7 +622,7 @@ const totalCarrito = carrito.reduce(
               <span className="category-icon">
                 <UtensilsCrossed size={22} />
               </span>
-              <div>
+              <div> 
                 <h3>{categoria.nombre}</h3>
                 <p>{categoria.descripcion}</p>
               </div>

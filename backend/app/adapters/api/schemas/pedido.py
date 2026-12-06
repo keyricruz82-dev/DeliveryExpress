@@ -24,4 +24,4 @@ class PedidoRespuesta(BaseModel):
     direccion_entrega: str
     total: Decimal
     estado: str
-    fecha_creacion: datetime
+    fecha_creacion: datetime 
