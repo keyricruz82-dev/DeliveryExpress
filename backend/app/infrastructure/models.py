@@ -1,13 +1,13 @@
 from sqlalchemy import (
-    Integer,
-    String,
-    Numeric,
-    DateTime,
     Boolean,
+    DateTime,
+    FetchedValue,
     ForeignKey,
+    Integer,
+    Numeric,
+    String,
     Text,
     func,
-    FetchedValue,
 )
 from sqlalchemy.orm import (
     DeclarativeBase,
@@ -15,6 +15,7 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
 )
+
 
 class Base(DeclarativeBase):
     pass
