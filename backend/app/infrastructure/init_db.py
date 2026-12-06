@@ -1,5 +1,6 @@
 from app.infrastructure.database import engine
-from app.infrastructure.models import Base, PedidoModel
+from app.infrastructure.models import Base
+
 
 def inicializar_base_datos() -> None:
     """Crea las tablas declaradas que todavía no existen."""

@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
+
 from app.infrastructure.config import settings
 
 if not settings.database_url:

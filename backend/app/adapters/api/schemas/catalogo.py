@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
+
 class CategoriaCrear(BaseModel):
     nombre: str = Field(min_length=2, max_length=100)
     descripcion: str | None = None
