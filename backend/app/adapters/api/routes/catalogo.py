@@ -10,15 +10,68 @@ from app.adapters.api.schemas.catalogo import (
     ProductoRespuesta,
 )
 from app.infrastructure.database import obtener_sesion
-from app.infrastructure.models import CategoriaModel, ProductoModel
+from app.infrastructure.models import (
+    CategoriaModel,
+    DetallePedidoModel,
+    ProductoModel,
+    UsuarioModel,
+)
+from app.infrastructure.security import requerir_rol
 
 router = APIRouter(tags=["Catálogo"])
 
-# CATEGORÍAS 
+@router.delete("/productos/{producto_id}")
+def eliminar_producto(
+    producto_id: int,
+    sesion: Session = Depends(obtener_sesion),
+    usuario: UsuarioModel = Depends(requerir_rol("administrador")),
+):
+    producto = (
+        sesion.query(ProductoModel)
+        .filter(ProductoModel.id == producto_id)
+        .first()
+    )
 
+    if producto is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El producto no existe.",
+        )
+
+    tiene_pedidos = (
+        sesion.query(DetallePedidoModel)
+        .filter(DetallePedidoModel.producto_id == producto_id)
+        .first()
+    )
+
+    if tiene_pedidos:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "No se puede eliminar este producto porque "
+                "está asociado a pedidos anteriores."
+            ),
+        )
+
+    try:
+        sesion.delete(producto)
+        sesion.commit()
+
+        return {
+            "mensaje": "Producto eliminado correctamente."
+        }
+
+    except SQLAlchemyError as error:
+        sesion.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="No fue posible eliminar el producto.",
+        ) from error
+
+# CATEGORÍAS 
 @router.get("/categorias", response_model=list[CategoriaRespuesta])
 def listar_categorias(
-    sesion: Session = Depends(obtener_sesion),
+    sesion: Session = Depends(obtener_sesion), 
 ):
     try:
         return (
@@ -41,6 +94,7 @@ def listar_categorias(
 def crear_categoria(
     datos: CategoriaCrear,
     sesion: Session = Depends(obtener_sesion),
+    usuario: UsuarioModel = Depends(requerir_rol("administrador")),
 ):
     nueva_categoria = CategoriaModel(
         nombre=datos.nombre.strip(),
@@ -72,7 +126,6 @@ def crear_categoria(
         ) from error
 
 # PRODUCTOS 
-
 @router.get("/productos", response_model=list[ProductoRespuesta])
 def listar_productos(
     categoria_id: int | None = None,
@@ -107,6 +160,7 @@ def listar_productos(
 )
 def listar_todos_productos(
     sesion: Session = Depends(obtener_sesion),
+    usuario: UsuarioModel = Depends(requerir_rol("administrador")),
 ):
     try:
         return (
@@ -130,6 +184,7 @@ def listar_todos_productos(
 def crear_producto(
     datos: ProductoCrear,
     sesion: Session = Depends(obtener_sesion),
+    usuario: UsuarioModel = Depends(requerir_rol("administrador")),
 ):
     categoria = (
         sesion.query(CategoriaModel)
@@ -147,14 +202,13 @@ def crear_producto(
         )
 
     nuevo_producto = ProductoModel(
-        categoria_id=datos.categoria_id,
-        nombre=datos.nombre.strip(),
-        descripcion=datos.descripcion,
-        precio=datos.precio,
-        imagen_url=datos.imagen_url,
-        disponible=datos.disponible,
+    categoria_id=datos.categoria_id,
+    nombre=datos.nombre.strip(),
+    descripcion=datos.descripcion,
+    precio=datos.precio,
+    imagen_url=datos.imagen_url,
+    disponible=datos.disponible,
     )
-
     if not nuevo_producto.nombre:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -182,6 +236,7 @@ def actualizar_producto(
     producto_id: int,
     datos: ProductoActualizar,
     sesion: Session = Depends(obtener_sesion),
+    usuario: UsuarioModel = Depends(requerir_rol("administrador")),
 ):
     producto = (
         sesion.query(ProductoModel)

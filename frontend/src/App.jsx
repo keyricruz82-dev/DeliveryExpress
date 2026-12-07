@@ -190,6 +190,56 @@ function seleccionarProductoEditar(producto) {
   setErrorProducto('')
 }
 
+async function eliminarProducto(productoId, nombreProducto) {
+  const confirmar = window.confirm(
+    `¿Estás seguro de que deseas eliminar "${nombreProducto}"?`
+  )
+
+  if (!confirmar) return
+
+  setErrorProducto('')
+  setMensajeProducto('')
+
+  try {
+    const respuesta = await fetch(
+      `${API_URL}/catalogo/productos/${productoId}`,
+      {
+        method: 'DELETE',
+      }
+    )
+
+    const datos = await respuesta.json()
+
+    if (!respuesta.ok) {
+      throw new Error(
+        typeof datos.detail === 'string'
+          ? datos.detail
+          : 'No fue posible eliminar el producto.'
+      )
+    }
+
+    await cargarProductosAdmin()
+    await cargarCatalogo()
+
+    setMensajeProducto(
+      `El producto "${nombreProducto}" fue eliminado correctamente.`
+    )
+
+    if (productoEditandoId === productoId) {
+      setProductoEditandoId(null)
+      setNuevoNombre('')
+      setNuevaDescripcion('')
+      setNuevoPrecio('')
+      setNuevaCategoria('')
+      setNuevaImagen('')
+    }
+  } catch (error) {
+    setErrorProducto(
+      error.message || 'Ocurrió un error al eliminar el producto.'
+    )
+  }
+}
+
   const agregarAlCarrito = (producto) => {
     if (!producto.disponible) return
     setCarrito((carritoActual) => {
@@ -1009,165 +1059,262 @@ const totalCarrito = carrito.reduce(
       </section>
       </> )}
 
-            {pestanaActiva === 'administracion' && (
-        <section className="workspace-section">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">PANEL DE CONTROL</p>
-              <h2>Administración</h2>
-            </div>
-            <p>Gestiona los productos y supervisa las operaciones de Delivery Express.</p>
-          </div>
+{pestanaActiva === 'administracion' && (
+  <section className="workspace-section admin-dashboard">
 
-          <div className="workspace-grid">
-            <article className="module-card">
-              <div className="module-icon">
-                <ShoppingBag size={23} />
-              </div>
-              <h3>Agregar producto</h3>
-              <p>Registra nuevos productos en el catálogo.</p>
+    {/* ENCABEZADO */}
+    <div className="section-heading">
+      <div>
+        <p className="eyebrow">PANEL DE CONTROL</p>
+        <h2>Administración</h2>
+      </div>
+      <p>
+        Gestiona los productos y supervisa las operaciones
+        de Delivery Express.
+      </p>
+    </div>
 
-              <form onSubmit={agregarProducto} className="product-form">
-                <label htmlFor="nuevo-nombre">Nombre del producto</label>
-                <input
-                  id="nuevo-nombre"
-                  value={nuevoNombre}
-                  onChange={(e) => setNuevoNombre(e.target.value)}
-                  placeholder="Ej. Hamburguesa especial"
-                  required
-                />
+    {/* TARJETAS DE RESUMEN */}
+    <div className="admin-summary">
 
-                <label htmlFor="nueva-descripcion">Descripción</label>
-                <textarea
-                  id="nueva-descripcion"
-                  value={nuevaDescripcion}
-                  onChange={(e) => setNuevaDescripcion(e.target.value)}
-                  placeholder="Describe el producto"
-                  rows={3}
-                />
+      <article className="admin-summary-card">
+        <span>Total de productos</span>
+        <strong>{productosAdmin.length}</strong>
+      </article>
 
-                <label htmlFor="nuevo-precio">Precio ($)</label>
-                <input
-                  id="nuevo-precio"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={nuevoPrecio}
-                  onChange={(e) => setNuevoPrecio(e.target.value)}
-                  placeholder="Ej. 5.99"
-                  required
-                />
+      <article className="admin-summary-card">
+        <span>Productos disponibles</span>
+        <strong>
+          {productosAdmin.filter(
+            (producto) => producto.disponible
+          ).length}
+        </strong>
+      </article>
 
-                <label htmlFor="nueva-categoria">Categoría</label>
-                <select
-                  id="nueva-categoria"
-                  value={nuevaCategoria}
-                  onChange={(e) => setNuevaCategoria(e.target.value)}
-                  required
-                >
-                  <option value="">Selecciona una categoría</option>
-                  {categorias.map((categoria) => (
-                    <option key={categoria.id} value={categoria.id}>
-                      {categoria.nombre}
-                    </option>
-                  ))}
-                </select>
+      <article className="admin-summary-card">
+        <span>Categorías registradas</span>
+        <strong>{categorias.length}</strong>
+      </article>
 
-                <label htmlFor="nueva-imagen">URL de imagen (opcional)</label>
-                <input
-                  id="nueva-imagen"
-                  type="url"
-                  value={nuevaImagen}
-                  onChange={(e) => setNuevaImagen(e.target.value)}
-                  placeholder="https://ejemplo.com/imagen.jpg"
-                />
+    </div>
 
-                {mensajeProducto && (
-                  <p className="success-message">{mensajeProducto}</p>
-                )}
+    {/* FORMULARIO Y LISTADO */}
+    <div className="admin-content-grid">
 
-                {errorProducto && (
-                  <p className="error-message">{errorProducto}</p>
-                )}
+      {/* AGREGAR PRODUCTO */}
+      <article className="module-card">
 
-                <button
-                  className="primary-button"
-                  type="submit"
-                  disabled={guardandoProducto}
-                >
-                  {guardandoProducto ? 'Guardando...' : 'Agregar producto'}
-                </button>
-              </form>
-            </article>
+        <div className="module-icon">
+          <ShoppingBag size={23} />
+        </div>
 
-<article className="module-card admin-products-card">
-  <div className="module-icon">
-    <ShoppingBag size={23} />
-  </div>
+        <h3>Agregar producto</h3>
+        <p>Registra nuevos productos en el catálogo.</p>
 
-  <h3>Productos registrados</h3>
-  <p>Consulta y modifica los productos existentes.</p>
+        <form onSubmit={agregarProducto} className="product-form">
 
-  {cargandoProductosAdmin ? (
-    <p>Cargando productos...</p>
-  ) : errorProductosAdmin ? (
-    <p className="error-message">{errorProductosAdmin}</p>
-  ) : productosAdmin.length === 0 ? (
-    <p>No hay productos registrados.</p>
-  ) : (
-    <div className="admin-products-list">
-      {productosAdmin.map((producto) => (
-        <div className="admin-product-item" key={producto.id}>
-          <div className="admin-product-info">
-            {producto.imagen_url && (
-              <img
-                src={producto.imagen_url}
-                alt={producto.nombre}
-                className="admin-product-image"
-              />
-            )}
+          <label htmlFor="nuevo-nombre">
+            Nombre del producto
+          </label>
+          <input
+            id="nuevo-nombre"
+            value={nuevoNombre}
+            onChange={(e) => setNuevoNombre(e.target.value)}
+            placeholder="Ej. Hamburguesa especial"
+            required
+          />
 
-            <div>
-              <strong>{producto.nombre}</strong>
-              <span>
-                ${Number(producto.precio).toFixed(2)}
-              </span>
-              <small>
-                {producto.disponible ? 'Disponible' : 'No disponible'}
-              </small>
-            </div>
-          </div>
+          <label htmlFor="nueva-descripcion">
+            Descripción
+          </label>
+          <textarea
+            id="nueva-descripcion"
+            value={nuevaDescripcion}
+            onChange={(e) => setNuevaDescripcion(e.target.value)}
+            placeholder="Describe el producto"
+            rows={3}
+          />
+
+          <label htmlFor="nuevo-precio">
+            Precio ($)
+          </label>
+          <input
+            id="nuevo-precio"
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={nuevoPrecio}
+            onChange={(e) => setNuevoPrecio(e.target.value)}
+            placeholder="Ej. 5.99"
+            required
+          />
+
+          <label htmlFor="nueva-categoria">
+            Categoría
+          </label>
+          <select
+            id="nueva-categoria"
+            value={nuevaCategoria}
+            onChange={(e) => setNuevaCategoria(e.target.value)}
+            required
+          >
+            <option value="">Selecciona una categoría</option>
+            {categorias.map((categoria) => (
+              <option key={categoria.id} value={categoria.id}>
+                {categoria.nombre}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="nueva-imagen">
+            URL de imagen (opcional)
+          </label>
+          <input
+            id="nueva-imagen"
+            type="url"
+            value={nuevaImagen}
+            onChange={(e) => setNuevaImagen(e.target.value)}
+            placeholder="https://ejemplo.com/imagen.jpg"
+          />
+
+          {mensajeProducto && (
+            <p className="success-message">
+              {mensajeProducto}
+            </p>
+          )}
+
+          {errorProducto && (
+            <p className="error-message">
+              {errorProducto}
+            </p>
+          )}
 
           <button
-            type="button"
-            className="secondary-button"
-            onClick={() => seleccionarProductoEditar(producto)}
+            className="primary-button"
+            type="submit"
+            disabled={guardandoProducto}
           >
-            Editar
+            {guardandoProducto
+              ? 'Guardando...'
+              : 'Agregar producto'}
           </button>
-        </div>
-      ))}
-    </div>
-  )}
-</article>
 
-            <article className="module-card">
-              <div className="module-icon">
-                <ClipboardList size={23} />
-              </div>
-              <h3>Gestión de pedidos</h3>
-              <p>Consulta los pedidos y actualiza sus estados.</p>
-              <button
-                className="module-status"
-                type="button"
-                onClick={() => setPestanaActiva('pedidos')}
+        </form>
+      </article>
+
+      {/* PRODUCTOS REGISTRADOS */}
+      <article className="module-card admin-products-card">
+
+        <div className="module-icon">
+          <ShoppingBag size={23} />
+        </div>
+
+        <h3>Productos registrados</h3>
+        <p>Consulta, modifica y elimina productos existentes.</p>
+
+        {cargandoProductosAdmin ? (
+          <p>Cargando productos...</p>
+        ) : errorProductosAdmin ? (
+          <p className="error-message">
+            {errorProductosAdmin}
+          </p>
+        ) : productosAdmin.length === 0 ? (
+          <p>No hay productos registrados.</p>
+        ) : (
+          <div className="admin-products-list">
+
+            {productosAdmin.map((producto) => (
+              <div
+                className="admin-product-item"
+                key={producto.id}
               >
-                Ver pedidos <span>↗</span>
-              </button>
-            </article>
+
+                <div className="admin-product-info">
+
+                  {producto.imagen_url && (
+                    <img
+                      src={producto.imagen_url}
+                      alt={producto.nombre}
+                      className="admin-product-image"
+                    />
+                  )}
+
+                  <div>
+                    <strong>{producto.nombre}</strong>
+
+                    <span>
+                      ${Number(producto.precio).toFixed(2)}
+                    </span>
+
+                    <small>
+                      {producto.disponible
+                        ? 'Disponible'
+                        : 'No disponible'}
+                    </small>
+                  </div>
+
+                </div>
+
+                <div className="admin-product-actions">
+
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() =>
+                      seleccionarProductoEditar(producto)
+                    }
+                  >
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    className="delete-button"
+                    onClick={() =>
+                      eliminarProducto(producto.id, producto.nombre)
+                    }
+                  >
+                    Eliminar
+                  </button>
+
+                </div>
+
+              </div>
+            ))}
+
           </div>
-        </section>
-      )}
+        )}
+
+      </article>
+
+    </div>
+
+    {/* ACCESO A GESTIÓN DE PEDIDOS */}
+    <article className="admin-shortcut">
+
+      <div>
+        <div className="module-icon">
+          <ClipboardList size={23} />
+        </div>
+
+        <h3>Gestión de pedidos</h3>
+        <p>
+          Consulta los pedidos y actualiza sus estados.
+        </p>
+      </div>
+
+      <button
+        className="module-status"
+        type="button"
+        onClick={() => setPestanaActiva('pedidos')}
+      >
+        Ver pedidos <span>↗</span>
+      </button>
+
+    </article>
+
+  </section>
+)}
 
       {pestanaActiva === 'repartidores' && (
         <section className="workspace-section">

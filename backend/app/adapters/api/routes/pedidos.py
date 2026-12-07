@@ -171,3 +171,4 @@ def actualizar_estado_pedido(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="No fue posible actualizar el estado del pedido.",
         ) from error
+        

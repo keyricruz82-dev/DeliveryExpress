@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from decimal import Decimal
 
@@ -11,7 +10,6 @@ class ProductoPedidoCrear(BaseModel):
 
 
 class PedidoCrear(BaseModel):
-    cliente_id: int = Field(gt=0)
     direccion_entrega: str = Field(min_length=5, max_length=300)
     productos: list[ProductoPedidoCrear] = Field(min_length=1)
 

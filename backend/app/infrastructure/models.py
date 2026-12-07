@@ -20,6 +20,45 @@ from sqlalchemy.orm import (
 class Base(DeclarativeBase):
     pass
 
+class UsuarioModel(Base):
+    __tablename__ = "usuarios"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        index=True,
+    )
+
+    nombre: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+    )
+
+    correo: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+    )
+
+    password_hash: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+
+    rol: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+    )
+
+    activo: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+    )
+
+    fecha_creacion: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
 class PedidoModel(Base):
     __tablename__ = "pedidos"
 
